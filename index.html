@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#10161b" />
+<title>Natural Disaster Survey System | Three.js</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<header id="topbar">
+ <div class="brand"><div class="brandMark">NDS</div><div class="brandText"><strong>NATURAL DISASTER SURVEY SYSTEM</strong><span>AERIAL DATA COLLECTION</span></div></div>
+ <div class="opBlock"><i class="statusDot"></i><div><small>AIRCRAFT STATUS</small><b id="aircraftStatus">STANDBY · SECTOR 04</b></div></div>
+ <div id="stats">
+  <div class="metric"><span id="cv">0%</span><small>Mapped</small></div>
+  <div class="metric"><span id="bn">0</span><small>Structures</small></div>
+ </div>
+ <div class="act" id="acts">
+  <button class="subtle" id="vw">Point-cloud view</button>
+  <button class="subtle" id="cameraBtn">Chase cam</button>
+  <button class="subtle" id="pause">Pause</button>
+  <button class="subtle" id="ping">High-density scan</button>
+  <button class="primary" id="fin">End survey</button>
+  <button class="primary" id="finishExport">Finish &amp; export Unity</button>
+ </div>
+</header>
+<aside id="leftPanel">
+ <section id="areaPanel"><span class="eyebrow">SURVEY AREA / SEISMIC EVENT</span><b>Earthquake impact area</b><p>Collect aerial observations over the defined earthquake survey sector. The final output is a dense, coloured 3D point-cloud reconstruction with located structural damage, ground fractures, debris and possible human-presence cues for later review in Unity AR/VR.</p></section>
+ <section id="surveyStatusPanel">
+  <div class="panelHead"><b>Survey status</b><small>LIVE PARAMETERS</small></div>
+  <div class="obj"><span>Structures scanned</span><b id="objBuildings">0/30</b></div>
+  <div class="obj"><span>Survey coverage</span><b id="objCoverage">0%</b></div>
+  <div class="obj"><span>Inspections recorded</span><b id="objInspected">0</b></div>
+  <div class="obj"><span>Battery reserve</span><b id="objBattery">100%</b></div>
+  <div class="objectiveFoot">Collect broad-area coverage, then inspect visible anomalies from an appropriate stand-off distance.</div>
+ </section>
+</aside>
+<aside id="rightPanel">
+ <section id="mapbox">
+  <div class="mapTitle"><b>Coverage map</b><small>NORTH ↑ / SURVEY GRID</small></div>
+  <canvas id="map" width="240" height="240"></canvas>
+  <div class="mapLegend"><span class="legendKey"><i class="legendSwatch" style="background:#4b4035"></i>Ground rupture</span><span class="legendKey"><i class="legendSwatch" style="background:#c18a4b"></i>Debris</span><span class="legendKey"><i class="legendSwatch" style="background:#b95f55"></i>Structural damage</span><span class="legendKey"><i class="legendSwatch" style="background:#d9b77f"></i>Survivor cue</span></div>
+ </section>
+ <section id="inspectPanel"><h2 id="inspectTitle">Structure inspection</h2><span class="tag" id="inspectStatus">NO TARGET SELECTED</span><div id="inspectText">Select a structure in the 3D view to add a visual observation to the survey record.<span class="note">Classification is simulated. Do not treat it as a real structural safety assessment.</span></div></section>
+</aside>
+<section id="tele">
+ <div class="teleTop"><small>Battery reserve</small><span id="bt">100%</span></div>
+ <div class="bar"><div id="batf"></div></div>
+ <div class="teleGrid">
+  <div class="teleMetric"><small>Altitude</small><span class="v"><span id="al">0</span><small> m</small></span></div>
+  <div class="teleMetric"><small>Ground speed</small><span class="v"><span id="sp">0</span><small> m/s</small></span></div>
+  <div class="teleMetric"><small>Point returns</small><span class="v" id="pt">0</span></div>
+ </div>
+ <div class="attitudeRow"><small>Attitude</small><div class="attitudeGauge"><i id="attitudeHorizon"></i></div><span id="attitudeReadout">LEVEL · 0°</span></div>
+</section>
+<div id="bottomCenter"><div class="flightState"><i></i><span id="flightStatus">Aircraft ready</span></div><div class="keyHints"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move &nbsp; <kbd>SPACE</kbd>/<kbd>SHIFT</kbd> Altitude &nbsp; <kbd>Q</kbd>/<kbd>E</kbd> Yaw &nbsp; <kbd>M</kbd> Scan</div></div>
+<div id="extra" class="act"><!-- retained for compatibility --></div>
+<div id="controls" class="act">
+ <button data-key="KeyA">◀</button><button data-key="KeyW">▲</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button>
+ <div class="stack"><button data-key="Space">＋</button><button data-key="ShiftLeft">－</button></div>
+</div>
+<aside id="reconPanel" aria-label="3D reconstruction controls">
+ <div class="reconHead"><small>Post-survey output</small><b>3D survey reconstruction</b><span>Dense 3D point-cloud reconstruction of the surveyed earthquake sector. Select any identified location to smoothly pan and zoom the camera to that position.</span></div>
+ <div class="reconSub">Visible data layers</div>
+ <label class="layerRow"><span>Show complete site model</span><input type="checkbox" id="layerGeometry"></label>
+ <label class="layerRow"><span>Dense reconstructed point cloud</span><input type="checkbox" id="layerPointCloud" checked></label>
+ <label class="layerRow"><span>Ground-fracture points</span><input type="checkbox" id="layerFractures" checked></label>
+ <label class="layerRow"><span>Identified locations</span><input type="checkbox" id="layerFindings" checked></label>
+ <div class="reconSub">Reconstruction data</div>
+ <div class="modelStats"><div><small>Point returns</small><b id="modelPoints">0</b></div><div><small>Structures modelled</small><b id="modelStructures">0</b></div><div><small>Survey coverage</small><b id="modelCoverage">0%</b></div><div><small>Findings</small><b id="modelFindings">0</b></div></div>
+ <div class="reconActions"><button id="fitModel" class="subtle">Show full survey area</button><button id="exportModel" class="primary">Export Unity scene · GLB</button><button id="exportGLTF" class="subtle">Export scene · glTF</button><button id="exportCloud" class="subtle">Export point cloud · PLY</button><button id="exportMetadata" class="subtle">Export metadata · JSON</button></div>
+ <div class="reconNote">UNITY HANDOFF · UNITY HANDOFF · GLB / glTF contains the complete site, findings and point-cloud layers. PLY contains the coloured point cloud. JSON includes survivor cues, damage findings and local coordinates. All geometry and detections are simulated.</div>
+</aside>
+<aside id="results" aria-label="Identified survey locations">
+ <header class="resultsHeader"><div><div class="resultEyebrow">NATURAL DISASTER SURVEY SYSTEM / DATA REVIEW</div><h1>Identified locations</h1><p>Preliminary findings from the simulated aerial survey. Select any record to automatically pan and zoom the 3D point-cloud view to its coordinates.</p></div><button id="hideFindings" class="subtle">Hide</button></header>
+ <div class="resultMetrics"><div><small>Area coverage</small><b id="resCoverage">0%</b></div><div><small>Structures observed</small><b id="resStructures">0</b></div><div><small>Possible person cues</small><b id="resPeople">0</b></div><div><small>Identified locations</small><b id="resLocations">0</b></div></div>
+ <div class="resultsBody"><section class="findingColumn"><div class="resultSectionHead"><b>IDENTIFIED LOCATIONS</b><small id="findingCount">0 RECORDS</small></div><div id="findingList"></div><div id="selectedFinding"><b>Location details</b><span>Select a finding to review its coordinates and evidence.</span></div></section></div>
+ <div class="verificationNote">SIMULATION NOTICE · Human-presence indications, damage classifications and hazard locations are generated for demonstration. They are not confirmed emergency intelligence or structural safety assessments.</div>
+ <footer class="resultsFooter"><button id="exportFindings" class="subtle">Export findings CSV</button><button id="newSurvey" class="primary">New survey</button></footer>
+</aside>
+<div id="reconBar"><small>3D RECONSTRUCTION ACTIVE</small><span>DRAG · ORBIT &nbsp; / &nbsp; WHEEL · ZOOM &nbsp; / &nbsp; SELECT LOCATION · AUTO FOCUS</span></div>
+<button id="showFindings" class="subtle">Show identified locations</button>
+<div id="report"></div><div id="reticle"></div><div id="toast">SCAN PULSE</div>
+<div id="overlay"><div class="card" id="card"></div></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
