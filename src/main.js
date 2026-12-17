@@ -727,7 +727,7 @@ function exportSurveyGLB(){
     const blob=new Blob([result],{type:'model/gltf-binary'});
     downloadFile(blob,'earthquake-survey-reconstruction.glb');toast('3D MODEL EXPORTED FOR UNITY');
    }catch(err){console.error(err);toast('GLB EXPORT FAILED · SEE CONSOLE');}
-  },err=>{console.error(err);toast('GLB EXPORT FAILED · SEE CONSOLE');},{binary:true,onlyVisible:true});
+  },{binary:true,onlyVisible:true});
  }catch(err){console.error(err);toast('3D MODEL EXPORT FAILED · SEE CONSOLE');}
 }
 
