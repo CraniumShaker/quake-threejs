@@ -720,8 +720,13 @@ function exportSurveyGLB(){
   exportRoot.updateMatrixWorld(true);
   const exporter=new GLTFExporter();
   exporter.parse(exportRoot,result=>{
-   const blob=new Blob([result],{type:'model/gltf-binary'});
-   downloadFile(blob,'earthquake-survey-reconstruction.glb');toast('3D MODEL EXPORTED FOR UNITY');
+   try{
+    if(!(result instanceof ArrayBuffer))throw new TypeError('GLB exporter did not return an ArrayBuffer');
+    const header=new DataView(result);
+    if(result.byteLength<12||header.getUint32(0,true)!==0x46546c67||header.getUint32(4,true)!==2||header.getUint32(8,true)!==result.byteLength)throw new Error('GLB exporter returned an invalid binary file');
+    const blob=new Blob([result],{type:'model/gltf-binary'});
+    downloadFile(blob,'earthquake-survey-reconstruction.glb');toast('3D MODEL EXPORTED FOR UNITY');
+   }catch(err){console.error(err);toast('GLB EXPORT FAILED · SEE CONSOLE');}
   },err=>{console.error(err);toast('GLB EXPORT FAILED · SEE CONSOLE');},{binary:true,onlyVisible:true});
  }catch(err){console.error(err);toast('3D MODEL EXPORT FAILED · SEE CONSOLE');}
 }
